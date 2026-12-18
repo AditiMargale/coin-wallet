@@ -2,7 +2,7 @@ Virtual Coin Wallet REST API
 
 A Java-based REST API for managing virtual coin wallets. The application supports wallet creation, balance management, credit and debit operations, coin transfers, transaction history, and idempotent requests.
 
-Tech Stack
+1. Technology Stack
 
 - Java 17+
 - Spring Boot 3
@@ -15,7 +15,7 @@ Tech Stack
 - JUnit 5 and Mockito
 - Testcontainers
 
-Features
+2. Features
 
 - Create wallets for players.
 - Retrieve current wallet balance.
@@ -29,7 +29,7 @@ Features
 - Maintain an append-only transaction ledger.
 - Perform atomic transfers between wallets.
 
-Prerequisites
+3. Prerequisites
 
 Install the following:
 
@@ -37,7 +37,7 @@ Install the following:
 - Maven
 - Docker Desktop
 
-Database Setup
+4. Database Setup
 
 Start PostgreSQL using Docker Compose:
 
@@ -53,7 +53,7 @@ Port| 5432
 
 Flyway automatically executes database migrations when the application starts.
 
-Run the Application
+5. Run the Application
 
 Execute:
 
@@ -63,9 +63,9 @@ The application runs at:
 
 "http://localhost:8080"
 
-API Endpoints
+6. API Endpoints
 
-1. Create Wallet
+6.1 Create Wallet
 
 POST "/api/v1/wallets"
 
@@ -77,7 +77,7 @@ Request:
 
 Creates a wallet with an initial balance of zero. If the player already has a wallet, the existing wallet is returned.
 
-2. Get Wallet Balance
+6.2 Get Wallet Balance
 
 GET "/api/v1/wallets/{playerId}"
 
@@ -87,7 +87,7 @@ Example:
 
 Returns the player's current wallet balance.
 
-3. Credit Wallet
+6.3 Credit Wallet
 
 POST "/api/v1/wallets/{playerId}/credit"
 
@@ -101,7 +101,7 @@ Request:
 
 Adds coins to the wallet.
 
-4. Debit Wallet
+6.4 Debit Wallet
 
 POST "/api/v1/wallets/{playerId}/debit"
 
@@ -115,7 +115,7 @@ Request:
 
 Deducts coins from the wallet. The operation fails if the wallet has insufficient funds.
 
-5. Transfer Coins
+6.5 Transfer Coins
 
 POST "/api/v1/transfers"
 
@@ -128,9 +128,9 @@ Request:
   "idempotencyKey": "transfer-001"
 }
 
-Transfers coins between two wallets atomically. Both the debit and credit ledger entries are created within the same database transaction.
+Transfers coins between two wallets atomically. Both debit and credit ledger entries are created within the same database transaction.
 
-6. Get Transaction History
+6.6 Get Transaction History
 
 GET "/api/v1/wallets/{playerId}/transactions"
 
@@ -140,7 +140,7 @@ Example:
 
 Returns paginated transaction history, newest first. Maximum page size is 100.
 
-Error Handling
+7. Error Handling
 
 The API returns appropriate HTTP status codes.
 
@@ -155,34 +155,34 @@ Example error response:
   "code": "INSUFFICIENT_FUNDS"
 }
 
-Design Decisions
+8. Design Decisions
 
-Preventing Double Spending
+8.1 Preventing Double Spending
 
 Pessimistic write locking is used when accessing wallets for credit and debit operations. This ensures that concurrent operations on the same wallet are processed safely.
 
 The database also enforces a constraint that prevents negative wallet balances.
 
-Idempotency
+8.2 Idempotency
 
 An idempotency key is stored with a request hash and its original response.
 
 - Repeating the same request with the same key returns the original response.
 - Reusing the same key with a different request returns "IDEMPOTENCY_CONFLICT".
 
-Atomic Transfers
+8.3 Atomic Transfers
 
 Transfers use a single database transaction. If either side of the transfer fails, the entire operation is rolled back.
 
 Wallets are locked in alphabetical player ID order to reduce the risk of deadlocks during opposite-direction transfers.
 
-Transaction Ledger
+8.4 Transaction Ledger
 
 Every successful credit, debit, and transfer side creates a ledger entry.
 
 Ledger entries record the transaction type, amount, balance after the operation, reason, idempotency key, and timestamp.
 
-Testing
+9. Testing
 
 The project includes:
 
@@ -204,7 +204,21 @@ The concurrency test verifies that 100 simultaneous debit requests of 10 coins a
 - 50 insufficient-funds failures.
 - Final wallet balance of zero.
 
-Future Improvements
+10. Handling 5,000 Debits Per Second
+
+The current implementation uses PostgreSQL transactions and pessimistic write locking to prevent double spending.
+
+For a workload of approximately 5,000 debit requests per second, I would consider the following improvements:
+
+1. Database Optimization: Use connection pooling and optimize database indexes.
+2. Horizontal Scaling: Run multiple application instances behind a load balancer.
+3. Hot Wallet Management: Identify frequently accessed wallets and reduce contention where possible.
+4. Monitoring: Monitor database locks, transaction latency, connection pool usage, and failed requests.
+5. Load Testing: Use performance testing tools to identify bottlenecks before production deployment.
+
+Correctness and prevention of double spending would remain the highest priority. Any optimization must preserve transactional consistency.
+
+11. Future Improvements
 
 - Add authentication and authorization.
 - Add monitoring and application metrics.
